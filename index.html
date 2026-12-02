@@ -294,7 +294,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);lin
   <input name="customer-name"><input name="email"><input name="phone">
   <input name="store-number"><input name="store-location"><input name="shipper-number">
   <input name="shipping-address"><input name="city"><input name="state"><input name="zip">
-  <input name="tumbler-color"><input name="items"><input name="subtotal">
+  <input name="tumbler-color"><input name="tshirt-chest"><input name="items"><input name="subtotal">
   <input name="shipping"><input name="tax"><input name="total"><input name="notes">
 </form>
 
@@ -614,7 +614,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);lin
         <details class="more"><summary><span class="lbl-closed">View product details</span><span class="lbl-open">Hide details</span><span class="chev">&#9662;</span></summary><div class="card-desc">A complete recognition shirt program — a custom-design FedEx recognition shirt for each winner, displayed on a matching custom wall display.</div>
         <div class="card-includes">
           <div class="card-includes-label">Includes</div>
-          <ul><li>1 — 13"×10.5" Custom Wall Display (<span class="slot-count">4</span>-slot)</li><li><span class="award-count">4</span> — Custom Recognition Shirts</li><li>Custom FedEx design, station ID &amp; title</li><li><span class="term-months">4 quarters</span> of personalization &amp; shipping</li></ul>
+          <ul><li>1 — 13"×10.5" Custom Wall Display (<span class="slot-count">4</span>-slot)</li><li><span class="award-count">4</span> — Custom Recognition Shirts</li><li>Custom FedEx design, station ID &amp; title</li><li>Front chest: FedEx logo, your station ID, and your pick of MVP, Employee or Package Handler title at checkout</li><li><span class="term-months">4 quarters</span> of personalization &amp; shipping</li></ul>
         </div>
         </details><div class="card-price"><span class="price-amt">$449</span><span class="price-label">+ shipping</span></div>
         <div class="card-btns">
@@ -1108,6 +1108,16 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);lin
             <option>Manager's Choice</option>
           </select>
         </div>
+        <!-- 2 Dec 2026 (Ken): T-shirt front chest choice, with the station ID always under the FedEx logo -->
+        <div id="chestWrap" hidden>
+          <div class="fg">
+            <label>T-Shirt Front Chest</label>
+            <select id="tshirtChest" title="What the front of the T-shirts says under your station ID">
+              <option>Package Handler of the Month</option><option>Employee of the Month</option><option>MVP</option>
+            </select>
+          </div>
+          <div class="fg"><label>Station ID for the shirts</label><input type="text" id="tshirtStation" placeholder="e.g. 930 / VENT" title="Printed under the FedEx logo on the front of each shirt"></div>
+        </div>
         <div class="fg"><label>Notes / Special Instructions</label><textarea id="notes" placeholder="Any special requests..."></textarea></div>
         <button class="submit-btn invoice" id="submitBtn" onclick="submitForm()">Submit</button>
       </div>
@@ -1308,6 +1318,10 @@ function showFormStep(){
     `<div class="sum-row" style="font-size:11px;color:var(--text-3)"><span id="taxNote">* NC residents: 7% sales tax will be added once you enter your state below</span></div>`+
     `<div class="sum-row" id="taxRow" style="display:none"><span>Tax (NC 7%)</span><span id="taxLine">—</span></div>`+
     `<div class="sum-row total"><span>Total</span><span id="totalLine">$${(sub+ship).toLocaleString()}</span></div>`;
+  /* 2 Dec 2026 (Ken): the T-shirt bundle gets a front chest choice; "of the Quarter" for the quarterly bundle */
+  (function(){const ts=items.filter(i=>/^tshirtbundle/.test(i.id));const w=document.getElementById('chestWrap');w.hidden=!ts.length;
+    const per=ts.some(i=>i.id==='tshirtbundle12')?'Month':'Quarter';
+    Array.prototype.forEach.call(document.getElementById('tshirtChest').options,o=>{o.textContent=o.textContent.replace(/of the (Month|Quarter)$/,'of the '+per);});})();
   document.getElementById('submitBtn').className='submit-btn '+(checkoutType==='pcard'?'pcard':'invoice');
   document.getElementById('submitBtn').textContent=checkoutType==='pcard'?'Continue to P-Card Payment →':'Submit Invoice Request';
   document.getElementById('formView').style.display='block';
@@ -1397,6 +1411,7 @@ function submitForm(){
     city:document.getElementById('city').value.trim(),
     stateZip:_stateZip,
     tumblerColor:document.getElementById('tumblerColor').value,
+    tshirtChest:document.getElementById('chestWrap').hidden?'':(document.getElementById('tshirtChest').value+(document.getElementById('tshirtStation').value.trim()?' (station '+document.getElementById('tshirtStation').value.trim()+')':'')),
     notes:document.getElementById('notes').value.trim(),
     items:cart.filter(i=>i.type===checkoutType),
     tax:ncTax(_state,_sub,_ship)
@@ -1421,6 +1436,7 @@ function submitForm(){
   formData.append('state',_state);
   formData.append('zip',_zip);
   formData.append('tumbler-color',currentOrder.tumblerColor||'N/A');
+  formData.append('tshirt-chest',currentOrder.tshirtChest||'N/A');
   formData.append('items',currentOrder.items.map(i=>i.title+' — $'+i.price).join(' | '));
   formData.append('subtotal','$'+_sub.toFixed(2));
   formData.append('shipping','$'+_ship.toFixed(2));
@@ -1473,7 +1489,7 @@ function generateInvoice(){
 
 function generateInvoiceHTML(o,fmt,sub,ship,tax,grandTotal,docType,totalLabel,due){
   const itemRows=o.items.map(i=>
-    '<tr><td class="iname">'+i.title+'</td><td class="idesc">'+(/^12-Month/.test(i.title)?'12-month recognition program &mdash; personalized &amp; shipped monthly':/^Quarterly/.test(i.title)?'Quarterly recognition program &mdash; personalized &amp; shipped each quarter (4/year)':'Personalized &amp; laser-engraved')+(o.tumblerColor?'<br><span class="ismall">Tumbler color preference: '+o.tumblerColor+'</span>':'')+'</td><td class="iamt">1</td><td class="iamt">$'+i.price.toLocaleString()+'</td><td class="iamt">$'+i.price.toLocaleString()+'</td></tr>'+
+    '<tr><td class="iname">'+i.title+'</td><td class="idesc">'+(/^12-Month/.test(i.title)?'12-month recognition program &mdash; personalized &amp; shipped monthly':/^Quarterly/.test(i.title)?'Quarterly recognition program &mdash; personalized &amp; shipped each quarter (4/year)':'Personalized &amp; laser-engraved')+(o.tumblerColor?'<br><span class="ismall">Tumbler color preference: '+o.tumblerColor+'</span>':'')+(o.tshirtChest&&/^tshirtbundle/.test(i.id)?'<br><span class="ismall">Front chest: '+o.tshirtChest.replace(/[<>&]/g,'')+'</span>':'')+'</td><td class="iamt">1</td><td class="iamt">$'+i.price.toLocaleString()+'</td><td class="iamt">$'+i.price.toLocaleString()+'</td></tr>'+
     (i.ship>0?'<tr class="srow"><td colspan="2" style="padding-left:14px;color:#888;font-size:12px">&#8627; Shipping &amp; Handling'+function(){const ids=(o.items||[]).map(i=>i.id);const isQ=ids.every(id=>id==='qtly-tumblers'||id==='deluxe-qtly');const isS=ids.every(id=>id==='backlit-bmr'||id==='year-end');return isS?' (one-time)':isQ?' (one shipment per quarter, 4/year)':' (covers initial + 6 consecutive monthly shipments)';}()+'</td><td class="iamt" style="color:#888;font-size:12px">&mdash;</td><td class="iamt" style="color:#888;font-size:12px">$'+i.ship.toLocaleString()+'</td><td class="iamt" style="color:#888;font-size:12px">$'+i.ship.toLocaleString()+'</td></tr>':'<tr class="srow"><td colspan="4" style="padding-left:14px;color:#888;font-size:12px">&#8627; Shipping billed to FedEx shipper account '+(o.shipperNumber||'')+'</td></tr>')
   ).join('');
   const css='*{margin:0;padding:0;box-sizing:border-box}body{font-family:"DM Sans",Arial,sans-serif;background:#fff;color:#111;font-size:13px;line-height:1.5}'+
