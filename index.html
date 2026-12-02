@@ -73,9 +73,21 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);lin
 .price-tiers{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
 .tier{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;background:var(--card);border:1px solid var(--border);border-radius:9px;padding:14px 16px}
 .tier.featured{border-color:var(--accent);background:var(--accent-dim)}
+/* 2 Dec 2026 (Ken): "these options don't work" -- the add-ons are now tap-to-choose, with a quantity and Add to Invoice */
+.tier.pick{cursor:pointer;transition:border-color .15s,background .15s}
+.tier.pick:hover{border-color:var(--text-3)}
+.tier.pick:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tier .tick{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border:2px solid var(--text-3);border-radius:4px;margin-right:8px;font-size:12px;line-height:1;color:#fff;vertical-align:-3px}
+.tier.on{border-color:#22c55e;background:rgba(34,197,94,.10)}
+.tier.on .tick{background:#22c55e;border-color:#22c55e}
+.shirt-order{margin-top:14px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;background:var(--card);border:1px solid var(--border);border-radius:9px;padding:14px 16px}
+.shirt-order label{font-size:13px;color:var(--text-2);font-weight:600}
+.shirt-order input{width:72px;padding:8px;border-radius:7px;border:1px solid var(--border);background:#111;color:#fff;font:inherit;font-size:15px}
+.shirt-order .sum{flex:1;min-width:160px;font-size:14px;color:var(--text-2)}
+.shirt-order .sum b{color:#fff;font-size:16px}
 .tier-name{font-weight:700;font-size:14px;color:#fff}
 .tier-desc{font-size:12px;color:var(--text-2);margin-top:3px;line-height:1.5}
-.tier-price{font-family:'Playfair Display',serif;font-weight:800;font-size:22px;color:var(--accent);white-space:nowrap}
+.tier-price{font-family:'Playfair Display',serif;font-weight:800;font-size:22px;color:#fff;white-space:nowrap}
 .tier-price small{font-size:11px;font-family:'DM Sans',sans-serif;color:var(--text-3);font-weight:600;display:block;text-align:right}
 .spec-list{list-style:none;padding:0;margin:0 0 14px}
 .spec-list li{padding:9px 0;border-bottom:1px solid var(--border);font-size:13px;color:var(--text-2);display:flex;gap:10px}
@@ -561,36 +573,42 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);lin
       </div>
 
       <div class="price-tiers">
-        <div class="tier">
+        <div class="tier on" title="Every shirt includes this">
           <div>
-            <div class="tier-name">Base Recognition Shirt</div>
+            <div class="tier-name"><span class="tick">&#10003;</span>Base Recognition Shirt</div>
             <div class="tier-desc">Custom FedEx front (w/ or w/o MVP) + full back design + one personalized sleeve (location). Three print locations.</div>
           </div>
           <div class="tier-price">$45<small>per shirt</small></div>
         </div>
-        <div class="tier">
+        <div class="tier pick" id="tierSleeve" role="checkbox" aria-checked="false" tabindex="0" title="Tap to add month &amp; year on the second sleeve" onclick="shirtPick('sleeve')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();shirtPick('sleeve')}">
           <div>
-            <div class="tier-name">+ Second Sleeve</div>
+            <div class="tier-name"><span class="tick"></span>+ Second Sleeve</div>
             <div class="tier-desc">Add month &amp; year on the second sleeve.</div>
           </div>
           <div class="tier-price">+$5<small>per shirt</small></div>
         </div>
-        <div class="tier">
+        <div class="tier pick" id="tierName" role="checkbox" aria-checked="false" tabindex="0" title="Tap to add the recipient's full name" onclick="shirtPick('name')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();shirtPick('name')}">
           <div>
-            <div class="tier-name">+ Full Name</div>
+            <div class="tier-name"><span class="tick"></span>+ Full Name</div>
             <div class="tier-desc">Add the recipient's full name, front or back.</div>
           </div>
           <div class="tier-price">+$15<small>per shirt</small></div>
         </div>
-        <div class="tier featured">
+        <div class="tier featured pick" id="tierWorks" role="checkbox" aria-checked="false" tabindex="0" title="Tap for everything: both sleeves and full name" onclick="shirtPick('works')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();shirtPick('works')}">
           <div>
-            <div class="tier-name">"The Works"</div>
+            <div class="tier-name"><span class="tick"></span>"The Works"</div>
             <div class="tier-desc">Front + back + both sleeves + full name — everything included.</div>
           </div>
           <div class="tier-price">$65<small>per shirt</small></div>
         </div>
       </div>
-      <div class="ship-note">+ shipping (Station shipper account number required)</div>
+      <div class="shirt-order">
+        <label for="shirtQty">How many shirts</label>
+        <input type="number" id="shirtQty" min="1" step="1" value="12" oninput="shirtSum()" title="Number of shirts">
+        <div class="sum" id="shirtSum"></div>
+        <button class="add-btn invoice" id="shirtAdd" onclick="shirtAdd(event)" title="Add these shirts to your invoice request">📋 Add to Invoice</button>
+      </div>
+      <div class="ship-note">Ships on your station&rsquo;s FedEx shipper account.</div>
     </div>
   </div>
 
@@ -1336,6 +1354,25 @@ function getShipLabel(items){
   if(isQtly)return 'Shipping (one shipment per quarter, 4/year)';
   return 'Shipping (covers initial + 6 consecutive monthly shipments)';
 }
+/* 2 Dec 2026 (Ken): per-shirt program -- base $45, + second sleeve $5, + full name $15; both = "The Works" $65 */
+var shirtOpt={sleeve:false,name:false};
+function shirtPick(k){
+  if(k==='works'){const all=!(shirtOpt.sleeve&&shirtOpt.name);shirtOpt.sleeve=all;shirtOpt.name=all;}
+  else shirtOpt[k]=!shirtOpt[k];
+  const set=(id,on)=>{const el=document.getElementById(id);el.classList.toggle('on',on);el.setAttribute('aria-checked',on);el.querySelector('.tick').innerHTML=on?'&#10003;':'';};
+  set('tierSleeve',shirtOpt.sleeve);set('tierName',shirtOpt.name);set('tierWorks',shirtOpt.sleeve&&shirtOpt.name);
+  shirtSum();
+}
+function shirtPer(){return 45+(shirtOpt.sleeve?5:0)+(shirtOpt.name?15:0);}
+function shirtQtyNow(){const q=parseInt(document.getElementById('shirtQty').value,10);return q>0?q:0;}
+function shirtLabel(){return shirtOpt.sleeve&&shirtOpt.name?'"The Works"':'Base'+(shirtOpt.sleeve?' + Second Sleeve':'')+(shirtOpt.name?' + Full Name':'');}
+function shirtSum(){const q=shirtQtyNow(),per=shirtPer();
+  document.getElementById('shirtSum').innerHTML=q?shirtLabel()+': $'+per+' &times; '+q+' = <b>$'+(per*q).toLocaleString()+'</b>':'Enter how many shirts';
+  document.getElementById('shirtAdd').disabled=!q;}
+function shirtAdd(e){const q=shirtQtyNow();if(!q)return;const per=shirtPer();
+  const code=(shirtOpt.sleeve?'S':'')+(shirtOpt.name?'N':'')||'B';
+  addToCart('shirts-'+code+'-'+q,'Recognition Shirts — '+shirtLabel()+' ('+q+' × $'+per+')',per*q,0,'invoice');}
+if(document.getElementById('shirtSum'))shirtSum();else document.addEventListener('DOMContentLoaded',shirtSum);
 function addToCart(id,title,price,ship,type){
   const key=id+'-'+type;
   if(cart.find(i=>i.key===key))return;
